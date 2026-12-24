@@ -8,7 +8,7 @@ export const MAPAS = {
   gramado: { nome: 'Gramado', linhas: Array(7).fill('.......') },
   horta: { nome: 'Horta', linhas: ['.......', '.f...f.', '..3....', '...a...', '....3..', '.f...f.', '.......'] },
   laguinho: { nome: 'Laguinho', linhas: ['f......', '....f..', '.......', '..aaa..', '.......', '..f....', '......f'] },
-  pomar: { nome: 'Pomar', linhas: ['...f...', '.a...3.', '.......', 'f..3..f', '.......', '.3...a.', '...f...'] },
+  pomar: { nome: 'Pomar', linhas: ['...f...', 'a.....3', '.......', 'f..3..f', '.......', '3.....a', '...f...'] },
 };
 export const VALOR = { '.': 1, f: 2, 3: 3, a: 0 };
 export const lateral = (i, d) => { // vizinho pra cima, direita, baixo, esquerda (-1 = fora)
@@ -23,9 +23,11 @@ export const donoDe = (g, b) => Math.floor(b / g.k);
 export const tipoDe = (g, b) => (!g.classico && b % g.k >= g.k / 2 ? 1 : 0); // 0 círculo, 1 quadrado
 
 export function novoJogo(mapa, n, comeca = 0, classico = false) {
-  const k = n === 2 ? 4 : 2, ordem = [];
-  for (let r = 0; r < k; r++) for (let i = 0; i < n; i++) ordem.push((comeca + (r % 2 ? n - 1 - i : i)) % n); // vai e volta: 1 2 2 1 1 2 2 1
-  return { mapa, tipo: MAPAS[mapa].linhas.join(''), n, k, classico, ordem, comeca, bichos: Array(n * k).fill(-1), cercas: new Map(), poda: Array(n).fill(n > 2 ? 1 : 0), vez: ordem[0], pondo: true, jogadas: 0, fim: false, ultima: null };
+  // em 2 pessoas, cada um já começa com 2 círculos em cantos opostos; depois todos põem 2 peças em vai e volta: A B B A, ou 1 2 3 3 2 1
+  const k = n === 2 ? 4 : 2, ordem = [], bichos = Array(n * k).fill(-1);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) ordem.push((comeca + (r ? n - 1 - i : i)) % n);
+  if (n === 2) [bichos[0], bichos[1], bichos[4], bichos[5]] = [W + 1, N - W - 2, 2 * W - 2, N - 2 * W + 1];
+  return { mapa, tipo: MAPAS[mapa].linhas.join(''), n, k, classico, ordem, comeca, bichos, cercas: new Map(), poda: Array(n).fill(n > 2 ? 1 : 0), vez: ordem[0], pondo: true, jogadas: 0, fim: false, ultima: null };
 }
 const clonar = g => ({ ...g, bichos: g.bichos.slice(), cercas: new Map(g.cercas), poda: g.poda.slice() });
 export const livre = (g, i, d) => { const v = lateral(i, d); return v >= 0 && g.tipo[v] !== 'a' && !g.cercas.has(borda(i, d)); };

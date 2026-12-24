@@ -19,7 +19,8 @@ let q = vazio(false); assert.deepEqual(L.destinos(q, 0).sort((a, b) => a - b), [
 q.bichos[3] = 24; q.bichos[0] = 0; assert.deepEqual(L.destinos(q, 3).sort((a, b) => a - b), [10, 17, 22, 23, 25, 26, 31, 38]); // sapo: reto
 q.bichos[1] = 17; assert(!L.destinos(q, 3).includes(10)); // não passa por cima de bicho
 q = vazio(true); assert.equal(L.destinos(q, 0).length, 13); // clássica: 0 a 2 casas
-assert.deepEqual(L.novoJogo('gramado', 2).ordem, [0, 1, 1, 0, 0, 1, 1, 0]); assert.deepEqual(L.novoJogo('gramado', 3).ordem, [0, 1, 2, 2, 1, 0]);
+assert.deepEqual(L.novoJogo('gramado', 2).ordem, [0, 1, 1, 0]); assert.deepEqual(L.novoJogo('gramado', 3).ordem, [0, 1, 2, 2, 1, 0]);
+for (const m in L.MAPAS) { const g = L.novoJogo(m, 2), b = g.bichos.filter(i => i >= 0); assert.deepEqual(b, [8, 40, 12, 36]); assert(b.every(i => g.tipo[i] !== 'a')); }
 q = vazio(false, 3); q.cercas.set(L.borda(24, 0), 1); assert(!L.destinos(q, 0).includes(17)); let pd = L.podas(q, 0); assert(pd.get(L.borda(24, 0)).includes(17));
 let y = L.jogar(q, { b: 0, para: 17, l1: 1, e: L.borda(24, 0) }); assert(y && !y.poda[0] && !y.cercas.has(L.borda(24, 0))); assert.equal(L.podas(vazio(false, 2), 0).size, 0);
 let ini = [0, 0, 0];

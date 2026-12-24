@@ -14,6 +14,7 @@
 </head>
 <body>
 <div class="sons">
+  <button id="btnVisual" class="redondo" aria-label="Aparência do jogo">🎨</button>
   <button id="btnTema" class="redondo" aria-label="Tema escuro">🌙</button>
   <button id="btnMusica" class="redondo" aria-label="Música">🎵</button>
   <button id="btnEfeitos" class="redondo" aria-label="Efeitos sonoros">🔔</button>
@@ -38,6 +39,7 @@
     <button id="btnRobo" class="botao verde">Jogar contra o robô</button>
     <button id="btnJunto" class="botao claro">No mesmo celular</button>
   </div>
+  <button id="btnVisual2" class="cartao aparencia"><span id="visualResumo"></span><span><b>Aparência</b><small id="visualNome"></small></span></button>
   <p id="erroInicio" class="erro" role="alert"></p>
   <details class="regras" id="regras"><summary>Como jogar?</summary><div id="regrasTexto"></div></details>
   <a id="linkHub" class="link" href="../">Outros jogos</a>
@@ -67,6 +69,7 @@
   <div class="tabuleiro"><svg id="tab" viewBox="0 0 740 740" role="group" aria-label="Tabuleiro"></svg></div>
   <div class="acoes" id="acoes">
     <button id="btnDesfazer" class="botao claro">Voltar</button>
+    <button id="btnConfirmar" class="botao verde">Confirmar</button>
     <button id="btnPodar" class="botao azul" aria-pressed="false">Podar uma cerca</button>
   </div>
   <div id="porBichos" class="por" hidden></div>
@@ -78,6 +81,15 @@
   </div>
   <button id="btnSairJogo" class="link">Sair</button>
 </section>
+<dialog id="visual" class="visual" aria-labelledby="visualTit">
+  <header><h2 id="visualTit">Aparência</h2><button id="btnVisualOk" class="mini forte">Pronto</button></header>
+  <div id="visualAmostra" class="amostra"></div>
+  <div class="rolar">
+    <h3>Tabuleiro</h3><div id="visTab" class="fita"></div>
+    <h3>Peças</h3><div id="visPecas" class="fita"></div>
+    <p>Só muda no seu celular: cada um joga com a aparência que preferir. Base redonda vira a esquina, base quadrada vai reto.</p>
+  </div>
+</dialog>
 <div id="toast" class="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

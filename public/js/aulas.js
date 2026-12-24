@@ -7,7 +7,7 @@ function cena(meus, dele, cercas = []) {
 }
 const fila = (l, falta) => [0, 1, 2, 3, 4, 5, 6].filter(c => c !== falta).map(c => borda(l * 7 + c, 2));
 export const AULAS = [
-  { titulo: 'O círculo', texto: 'Toque no seu círculo. Ele anda 1 casa e pode virar a esquina pra andar mais 1. Leve ele até a casa marcada e plante uma cerca em qualquer lado.',
+  { titulo: 'O círculo', texto: 'Toque no seu círculo. Ele anda 1 casa e pode virar a esquina pra andar mais 1. Leve ele até a casa marcada e plante uma cerca em qualquer lado. Depois toque em Confirmar.',
     monta: () => cena([24, -1, -1, -1], [48, -1, -1, -1]), guia: { b: 0, para: 32 }, ok: j => j.para === 32,
     certo: 'Isso! Toda jogada é assim: andar e plantar uma cerca. Não vale ficar parado.', errado: 'Quase! A casa marcada fica na diagonal: o círculo vira a esquina e chega lá.' },
   { titulo: 'O quadrado', texto: 'O quadrado anda 1 ou 2 casas, sempre em linha reta. Leve ele 2 casas pra direita e plante uma cerca.',
@@ -25,7 +25,7 @@ export const AULAS = [
   { titulo: 'Estratégia: tranque o vizinho', texto: 'O círculo azul está no canto e só tem uma saída. Tampe essa saída com uma jogada.',
     monta: () => cena([40, -1, -1, -1], [48, -1, -1, -1], [borda(47, 1)]), dica: { b: 0, para: 41, l1: 2 }, ok: (j, g) => pontos(g)[1] === 1 && pontos(g)[0] === 48,
     certo: '48 a 1! Peça encostada na borda precisa de menos cercas pra ficar presa. Cuide das suas.', errado: 'Ele ainda consegue sair. A saída fica logo acima dele.' },
-  { titulo: 'Estratégia: comece pelo meio', texto: 'No começo da partida, cada um posiciona suas peças. Ponha esta onde ela alcança mais casas e é mais difícil de prender.',
-    monta: () => novoJogo('gramado', 2, 0), dica: { por: true, b: 0, para: 24 }, ok: j => { const c = j.para % 7, l = Math.floor(j.para / 7); return c > 1 && c < 5 && l > 1 && l < 5; },
-    certo: 'No meio ela tem saída pros 4 lados. Depois, espalhe as outras pra disputar áreas diferentes.', errado: 'Perto da borda ela tem menos saídas. Tente mais pro meio.' },
+  { titulo: 'Estratégia: comece pelo meio', texto: 'Em 2 pessoas, a partida já começa com 2 círculos de cada um. Falta pôr os quadrados, um por vez. Ponha este onde ele alcança mais casas e é mais difícil de prender.',
+    monta: () => novoJogo('gramado', 2, 0), dica: { por: true, b: 2, para: 24 }, ok: j => { const c = j.para % 7, l = Math.floor(j.para / 7); return c > 1 && c < 5 && l > 1 && l < 5; },
+    certo: 'No meio ele tem saída pros 4 lados. Depois, ponha o outro longe dele pra disputar uma área diferente.', errado: 'Perto da borda ele tem menos saídas. Tente mais pro meio.' },
 ];

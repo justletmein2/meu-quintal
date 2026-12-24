@@ -4,6 +4,7 @@ import { abrirEditorBoneco } from '/forma-palavras/js/boneco-editor.js';
 import * as L from './logica.js';
 import * as D from './desenho.js';
 import { AULAS } from './aulas.js';
+import { TABS, PECAS } from './visuais.js';
 import * as A from './audio.js';
 import * as net from './net.js';
 
@@ -16,7 +17,7 @@ const S = {
   fase: 'inicio',                // inicio | sala | jogo | fim
   code: null, meta: null, players: {}, sairSala: null, round: -1,
   g: null, jogs: [], desde: 0,   // jogo atual, quem joga ({id,name,look}), início desta vez
-  b: null, para: null, e: -1, podar: false, // o que estou escolhendo (bicho, casa, cerca podada)
+  b: null, para: null, l1: -1, e: -1, podar: false, // o que estou escolhendo (bicho, casa, cerca podada)
   cfg: { mapa: 'gramado', regras: 'novas', tempo: 90, qtd: 2, nivel: 'esperto' }, enviando: -1,
 };
 try { Object.assign(S.cfg, JSON.parse(guardado.ler('mq_cfg') || '{}')); } catch {}
@@ -31,7 +32,8 @@ $('btnMusica').onclick = () => { A.setMusica(!A.temMusica()); botoesSom(); };
 $('btnEfeitos').onclick = () => { A.setEfeitos(!A.temEfeitos()); botoesSom(); };
 botoesSom(); document.addEventListener('pointerdown', A.acordar);
 let tema = guardado.ler('cp_tema') || 'claro';
-function porTema() { document.documentElement.dataset.tema = tema; $('btnTema').textContent = tema === 'escuro' ? '☀️' : '🌙'; $('btnTema').setAttribute('aria-label', tema === 'escuro' ? 'Tema claro' : 'Tema escuro'); document.querySelector('meta[name=theme-color]').content = tema === 'escuro' ? '#10283a' : '#7cc8ee'; }
+function corDaBarra() { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--ceu').trim(); }
+function porTema() { document.documentElement.dataset.tema = tema; $('btnTema').textContent = tema === 'escuro' ? '☀️' : '🌙'; $('btnTema').setAttribute('aria-label', tema === 'escuro' ? 'Tema claro' : 'Tema escuro'); corDaBarra(); }
 $('btnTema').onclick = () => { tema = tema === 'escuro' ? 'claro' : 'escuro'; guardado.por('cp_tema', tema); porTema(); };
 porTema();
 
@@ -77,17 +79,19 @@ function darXP(venceu) {
 
 // ---------- início e salas ----------
 $('notaPrevia').hidden = !PREVIA; $('blocoOnline').hidden = PREVIA; if (PREVIA) $('linkHub').hidden = true;
-$('tituloCerca').innerHTML = `<svg viewBox="0 0 640 110" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => `<g transform="translate(${70 + i * 100} 88)">${D.cerca(1, i % 2, true).replace(/translate\([^)]*\)/, 'translate(0 0)').replace('class="cerca nova"', `class="cerca nova" style="animation-delay:${.3 + i * .16}s;animation-fill-mode:backwards"`)}</g>`).join('')}<g transform="translate(120 38)" class="bicho meu">${D.corpoBicho(0, D.CORES[0])}</g><g transform="translate(520 38)" class="bicho meu">${D.corpoBicho(1, D.CORES[1])}</g></svg>`;
+function pintarInicio() { // o que depende da aparência na tela inicial
+$('tituloCerca').innerHTML = `<svg viewBox="0 0 640 110" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => `<g transform="translate(${70 + i * 100} 88)">${D.cerca(1, i % 2, true).replace(/translate\([^)]*\)/, 'translate(0 0)').replace('class="cerca nova"', `class="cerca nova" style="animation-delay:${.3 + i * .16}s;animation-fill-mode:backwards"`)}</g>`).join('')}<g transform="translate(120 42)" class="bicho meu">${D.corpoBicho(0, D.CORES[0])}</g><g transform="translate(520 42)" class="bicho meu">${D.corpoBicho(1, D.CORES[1])}</g></svg>`;
+}
 const trecho = (mapa, i) => { const [x, y] = D.centro(i); return `<svg viewBox="${x - 50} ${y - 50} 100 100" aria-hidden="true">${D.gramado(mapa)}</svg>`; };
-$('regrasTexto').innerHTML = [
-  [trecho('gramado', 24), 'Primeiro cada um <b>posiciona suas peças</b>, em ordem de vai e volta (1, 2, 2, 1…). Em 2 pessoas são 4 peças cada; em 3 ou 4, são 2.'],
+const pintarRegras = () => { $('regrasTexto').innerHTML = [
+  [trecho('gramado', 24), '<b>Começo:</b> em 2 pessoas, cada um já tem 2 círculos no tabuleiro e põe mais 2 quadrados. Em 3 ou 4, cada um põe 1 círculo e 1 quadrado. A ordem é de vai e volta: quem põe a primeira peça também põe a última (1, 2, 2, 1).'],
   [D.icone(0), '<b>Círculo:</b> anda 1 casa e, se quiser, vira a esquina e anda mais 1.'],
   [D.icone(1, D.CORES[1]), '<b>Quadrado:</b> anda 1 ou 2 casas em linha reta. Ninguém passa por cima de peça nem de cerca.'],
-  [`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(-20 -20)">${D.cerca(1, 0)}</g></svg>`, 'Na sua vez, <b>ande e plante uma cerca</b> num lado da casa onde a peça parou. Não vale ficar parado.'],
-  [trecho('horta', 16), 'Acaba quando ninguém divide quintal com vizinho. Ganha quem tiver <b>mais área</b>; no empate, o maior quintal inteiro. No Gramado cada casa vale 1. Nos outros mapas, flores valem 2, abóbora 3 e o lago é obstáculo.'],
+  [`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(-20 -20)">${D.cerca(1, 0)}</g></svg>`, 'Na sua vez, <b>ande e plante uma cerca</b> num lado da casa onde a peça parou. Não vale ficar parado. Dá pra mudar de ideia até tocar em <b>Confirmar</b>.'],
+  [trecho('horta', 16), `Acaba quando ninguém divide quintal com vizinho. Ganha quem tiver <b>mais área</b>; no empate, o maior quintal inteiro. No Gramado cada casa vale 1. Nos outros mapas, a casa com 2 pinos vale 2, com 3 pinos vale 3, e a casa escura é obstáculo.`],
   [`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(-20 -20)">${D.cerca(1, 1)}</g><path d="M22 20l56 56M78 20L22 76" stroke="#e2452f" stroke-width="9" stroke-linecap="round"/></svg>`, '<b>Poda</b> (só em 3 ou 4 pessoas): uma vez por partida, derrube uma cerca que esteja no seu caminho e passe.'],
   [D.icone(0, D.CORES[2]), '<b>Regras clássicas:</b> só círculos, que andam de 0 a 2 casas em qualquer direção e podem ficar parados. A poda vale só pra cerca encostada na peça.'],
-].map(([i, t]) => `<div class="regra">${i}<p>${t}</p></div>`).join('');
+].map(([i, t]) => `<div class="regra">${i}<p>${t}</p></div>`).join(''); };
 $('codigo').oninput = () => { $('codigo').value = $('codigo').value.toUpperCase().replace(/[^A-Z]/g, ''); };
 $('codigo').onkeydown = e => { if (e.key === 'Enter') $('btnEntrar').click(); };
 if (params.get('sala')) $('codigo').value = params.get('sala').toUpperCase().slice(0, 4);
@@ -224,7 +228,7 @@ function chegou(g) { // o tabuleiro mudou
   if (S.modo === 'online' && !era && minhaVez()) A.som('vez');
   vezDoRobo();
 }
-function limparEscolha() { S.b = S.para = null; S.e = -1; S.podar = false; }
+function limparEscolha() { S.b = S.para = null; S.l1 = S.e = -1; S.podar = false; }
 function confirmar(j) {
   const g = L.jogar(S.g, j), n = S.g.jogadas;
   if (!g) { limparEscolha(); return desenhar(); }
@@ -239,44 +243,51 @@ function placar() {
   const meu = minhaVez(), quem = S.modo === 'junto' ? nome(g.vez) + ': ' : 'Sua vez: '; let t = '';
   if (!g.fim) {
     if (!meu) t = g.pondo ? `${nome(g.vez)} está posicionando…` : `Vez de ${nome(g.vez)}…`;
-    else if (g.pondo) t = quem + 'ponha uma peça no quintal';
-    else if (S.para !== null) t = 'Onde plantar a cerca?';
+    else if (g.pondo) t = S.para === null ? quem + (g.classico ? 'ponha um círculo' : g.n === 2 ? 'ponha um quadrado' : 'ponha uma peça') : 'Confirma a peça aqui?';
+    else if (S.para !== null) t = S.l1 < 0 ? 'Onde plantar a cerca?' : 'Confirma a jogada?';
     else if (S.b === null) t = quem + 'escolha uma peça';
     else t = S.podar && S.e < 0 ? 'Qual cerca derrubar?' : 'Pra onde ela vai?';
   }
   $('vezTxt').textContent = t;
-  $('acoes').hidden = g.fim || g.pondo; $('porBichos').hidden = !(g.pondo && meu) || g.classico;
+  $('acoes').hidden = g.fim; $('porBichos').hidden = !(g.pondo && meu) || g.classico || g.n === 2;
   if (g.pondo && meu) {
     if (S.b === null || L.aPor(g, S.b) < 0) S.b = L.aPor(g, 0) >= 0 ? 0 : 1;
-    $('porBichos').innerHTML = [0, 1].map(k => `<button data-k="${k}" class="${S.b === k ? 'on' : ''}" aria-pressed="${S.b === k}" ${L.aPor(g, k) < 0 ? 'disabled' : ''}>${D.icone(k, D.CORES[g.vez])}${k ? 'Quadrado' : 'Círculo'}</button>`).join('');
+    $('porBichos').innerHTML = [0, 1].map(k => `<button data-k="${k}" class="${S.b === k ? 'on' : ''}" aria-pressed="${S.b === k}" ${L.aPor(g, k) < 0 ? 'disabled' : ''}>${D.icone(k, D.CORES[g.vez], look(g.vez))}${k ? 'Quadrado' : 'Círculo'}</button>`).join('');
   }
-  $('btnDesfazer').disabled = !meu || S.b === null;
+  $('btnDesfazer').disabled = !meu || (g.pondo ? S.para === null : S.b === null);
+  $('btnConfirmar').disabled = !pronto(); $('btnConfirmar').classList.toggle('chama', pronto());
   const r = $('btnPodar'), alvos = meu && g.poda[g.vez] ? (S.b === null ? L.meus(g) : [idx()]).some(b => L.podas(g, b).size) : false;
-  r.hidden = g.n === 2; r.disabled = !meu || S.para !== null || !alvos; r.setAttribute('aria-pressed', S.podar);
+  r.hidden = g.n === 2 || g.pondo; r.disabled = !meu || S.para !== null || !alvos; r.setAttribute('aria-pressed', S.podar);
   r.textContent = meu && !g.poda[g.vez] ? 'Poda já usada' : 'Podar uma cerca';
 }
 $('porBichos').onclick = e => { const b = e.target.closest('button'); if (b && minhaVez()) { S.b = +b.dataset.k; A.som('toque'); desenhar(); } };
-const idx = () => S.g.vez * S.g.k + S.b;
-// tabuleiro com a cerca já podada e o bicho já na casa escolhida (antes de plantar)
-function posto() { const x = S.e >= 0 ? L.sem(S.g, S.e) : { ...S.g, bichos: S.g.bichos.slice() }; if (S.para !== null) x.bichos[idx()] = S.para; return x; }
+const idx = () => (S.g.pondo ? L.aPor(S.g, S.b) : S.g.vez * S.g.k + S.b);
+const pronto = () => minhaVez() && S.para !== null && (S.g.pondo || S.l1 >= 0); // escolheu tudo, falta confirmar
+const jogada = () => (S.g.pondo ? { por: true, b: idx() % S.g.k, para: S.para } : { b: S.b, para: S.para, l1: S.l1, e: S.e });
+// tabuleiro com a cerca já podada e o bicho já na casa escolhida (prévia, até confirmar)
+function posto() { const x = S.e >= 0 ? L.sem(S.g, S.e) : { ...S.g, bichos: S.g.bichos.slice() }; if (S.para !== null) x.bichos[idx()] = S.para; if (S.l1 >= 0) { x.cercas = new Map(x.cercas); x.cercas.set(L.borda(S.para, S.l1), S.g.vez); } return x; }
 const opcoesDe = () => (S.e >= 0 ? L.podas(S.g, idx()).get(S.e) || [] : L.destinos(S.g, idx()));
 const lugar = i => `linha ${Math.floor(i / L.W) + 1}, coluna ${i % L.W + 1}`;
 function desenhar() {
   placar();
-  const g = S.g, t = $('tab'), meu = minhaVez(), v = posto(), q = L.quintais(g);
-  if (!t.firstChild) t.innerHTML = `<g>${D.gramado(g.mapa)}</g><g id="gQ"></g><g id="gC"></g><g id="gB">${g.bichos.map((_, b) => `<g class="bicho" data-b="${b}">${D.corpoBicho(L.tipoDe(g, b), D.CORES[L.donoDe(g, b)])}<circle r="48" fill="transparent"/></g>`).join('')}</g><g id="gA"></g><g id="gG"></g>`;
+  const g = S.g, t = $('tab'), meu = minhaVez(), v = posto(), q = L.quintais(v); // com a cerca escolhida, já mostra como os quintais ficariam
+  if (!t.firstChild) t.innerHTML = `<g>${D.gramado(g.mapa)}</g><g id="gQ"></g><g id="gS"></g><g id="gC"></g><g id="gB">${g.bichos.map((_, b) => `<g class="bicho" data-b="${b}">${D.corpoBicho(L.tipoDe(g, b), D.CORES[L.donoDe(g, b)], look(L.donoDe(g, b)))}<circle r="48" fill="transparent"/></g>`).join('')}</g><g id="gA"></g><g id="gG"></g>`;
   $('gQ').innerHTML = g.pondo ? '' : q.regs.filter(r => r.donos.size === 1).map(r => r.casas.map(i => { const [x, y] = D.centro(i); return `<rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="${D.CORES[[...r.donos][0]]}" opacity=".42"/>`; }).join('')).join('');
-  $('gC').innerHTML = `<rect x="${D.M}" y="${D.M}" width="700" height="700" rx="4" fill="none" stroke="#7a4522" stroke-width="12"/>` + [...v.cercas].map(([k, p]) => D.cerca(k, p, g.ultima?.bordas.includes(k) && S.b === null)).join('');
+  $('gC').innerHTML = `<rect x="${D.M}" y="${D.M}" width="700" height="700" rx="4" fill="none" stroke="${TABS[D.V.tab].moldura}" stroke-width="10"/>` + [...v.cercas].map(([k, p]) => D.cerca(k, p, g.ultima?.bordas.includes(k) && S.b === null)).join('');
+  const chao = (i, cls) => { const [x, y] = D.centro(i); return `<rect class="${cls}" x="${x - 46}" y="${y - 46}" width="92" height="92" rx="12"/>`; };
+  $('gS').innerHTML = !meu || (g.pondo && S.para === null) ? '' : g.pondo ? chao(S.para, 'chao sel') : S.b === null ? L.meus(g).filter(b => L.destinos(g, b).length || L.podas(g, b).size).map(b => chao(g.bichos[b], 'chao')).join('') : (S.para !== null && S.para !== g.bichos[idx()] ? chao(g.bichos[idx()], 'chao saiu') : '') + chao(v.bichos[idx()], 'chao sel');
   document.querySelectorAll('#gB .bicho').forEach((el, b) => {
-    el.style.display = v.bichos[b] < 0 ? 'none' : ''; if (v.bichos[b] < 0) return;
-    const [x, y] = D.centro(v.bichos[b]), pode = meu && !g.pondo && S.para === null && L.donoDe(g, b) === g.vez && (L.destinos(g, b).length || L.podas(g, b).size);
-    el.style.transform = `translate(${x}px,${y}px)${!g.pondo && S.b !== null && b === idx() ? ' scale(1.15)' : ''}`; el.classList.toggle('meu', !!pode);
+    el.style.display = v.bichos[b] < 0 ? 'none' : ''; if (v.bichos[b] < 0) { el.style.transform = ''; return; }
+    const nova = !el.style.transform; if (nova) el.style.transition = 'none'; // aparece direto na casa, sem voar
+    const [x, y] = D.centro(v.bichos[b]), pode = meu && !g.pondo && L.donoDe(g, b) === g.vez && (L.destinos(g, b).length || L.podas(g, b).size);
+    el.style.transform = `translate(${x}px,${y}px)`; el.classList.toggle('meu', !!pode);
+    if (nova) { el.getBoundingClientRect(); el.style.transition = ''; }
   });
-  const casa = (i, r, rot) => { const [x, y] = D.centro(i); return `<g class="alvo${r < 20 ? ' ponto' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${rot} ${lugar(i)}"><rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${D.CORES[g.vez]}" stroke-width="${r < 20 ? 5 : 8}"/></g>`; };
+  const casa = (i, fraca, rot) => { const [x, y] = D.centro(i); return `<g class="alvo${fraca ? ' ponto' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${rot} ${lugar(i)}"><rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="transparent"/><rect class="casa" x="${x - 43}" y="${y - 43}" width="86" height="86" rx="12" style="--c:${D.CORES[g.vez]}"/></g>`; };
   let a = '';
-  if (meu && g.pondo) a = Array.from({ length: L.N }, (_, i) => i).filter(i => L.vazia(g, i)).map(i => casa(i, 11, 'Pôr em')).join('');
+  if (meu && g.pondo) a = Array.from({ length: L.N }, (_, i) => i).filter(i => L.vazia(g, i) && i !== S.para).map(i => casa(i, true, 'Pôr em')).join('');
   else if (meu && S.b !== null && S.para === null && S.podar && S.e < 0) a = [...L.podas(g, idx()).keys()].map(k => { const [x, y, h] = D.bordaXY(k), l = h ? 100 : 60, c = h ? 60 : 100; return `<g class="podavel" data-e="${k}" role="button" tabindex="0" aria-label="Derrubar cerca perto de ${lugar(k >> 1)}"><rect x="${x - l / 2}" y="${y - c / 2}" width="${l}" height="${c}" fill="transparent"/><rect class="v" x="${x - l / 2}" y="${y - c / 2}" width="${l}" height="${c}" rx="20"/></g>`; }).join('');
-  else if (meu && S.b !== null && S.para === null) a = opcoesDe().map(i => casa(i, 24, 'Ir para')).join('');
+  else if (meu && S.b !== null && S.para === null) a = opcoesDe().map(i => casa(i, false, 'Ir para')).join('');
   else if (meu && S.para !== null) a = L.lados(v, S.para).map(d => {
     const [x, y, h] = D.bordaXY(L.borda(S.para, d)), [cx, cy] = D.centro(S.para), ox = (x - cx) * .35, oy = (y - cy) * .35;
     return `<g class="vaga" data-l="${d}" role="button" tabindex="0" aria-label="Plantar cerca ${['em cima', 'à direita', 'embaixo', 'à esquerda'][d]}"><rect x="${x + ox - (h ? 50 : 42)}" y="${y + oy - (h ? 42 : 50)}" width="${h ? 100 : 84}" height="${h ? 84 : 100}" fill="transparent"/><rect class="v" x="${x - (h ? 44 : 12)}" y="${y - (h ? 12 : 44)}" width="${h ? 88 : 24}" height="${h ? 24 : 88}" rx="12"/></g>`;
@@ -288,26 +299,30 @@ function desenhar() {
 function toque(ev) {
   if (!minhaVez()) return;
   const g = S.g, al = ev.target.closest('.alvo'), va = ev.target.closest('.vaga'), po = ev.target.closest('.podavel'), bi = ev.target.closest('.bicho');
-  if (al && g.pondo) return confirmar({ por: true, b: L.aPor(g, S.b) % g.k, para: +al.dataset.i });
-  if (va) return confirmar({ b: S.b, para: S.para, l1: +va.dataset.l, e: S.e });
-  if (al) S.para = +al.dataset.i;
+  if (va) S.l1 = +va.dataset.l;
+  else if (al) S.para = +al.dataset.i;
   else if (po) S.e = +po.dataset.e;
-  else if (bi && !g.pondo && S.para === null) {
+  else if (bi && !g.pondo) { // dá pra trocar de peça a qualquer momento antes de confirmar
     const b = +bi.dataset.b; if (L.donoDe(g, b) !== g.vez) return;
-    const pode = L.podas(g, b).size; if (!L.destinos(g, b).length && !pode) return toast('Essa peça não tem pra onde ir');
-    if (S.podar && !pode) return toast('Não tem cerca pra podar no caminho dessa peça');
-    S.b = S.b === b % g.k ? null : b % g.k; S.e = -1; if (!L.destinos(g, b).length) S.podar = true;
+    if (S.b === b % g.k && S.para !== null) { S.para = null; S.l1 = -1; }
+    else {
+      const pode = L.podas(g, b).size; if (!L.destinos(g, b).length && !pode) return toast('Essa peça não tem pra onde ir');
+      const troca = S.para !== null; if (S.podar && !troca && !pode) return toast('Não tem cerca pra podar no caminho dessa peça');
+      S.b = S.b === b % g.k ? null : b % g.k; S.para = null; S.l1 = S.e = -1; if (troca) S.podar = false; if (!L.destinos(g, b).length) S.podar = true;
+    }
   } else return;
   A.som('toque'); desenhar();
 }
 $('tab').onclick = toque; $('tab').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toque(e); } };
-$('btnDesfazer').onclick = () => { if (S.para !== null) S.para = null; else if (S.e >= 0) S.e = -1; else { S.b = null; S.podar = false; } desenhar(); };
+$('btnConfirmar').onclick = () => { if (pronto()) confirmar(jogada()); };
+$('btnDesfazer').onclick = () => { if (S.l1 >= 0) S.l1 = -1; else if (S.para !== null) S.para = null; else if (S.e >= 0) S.e = -1; else { S.b = null; S.podar = false; } desenhar(); };
 $('btnPodar').onclick = () => { S.podar = !S.podar; S.e = -1; desenhar(); };
 
 // ---------- aprender a jogar: lições (aulas.js) e depois uma partida com dicas ----------
 function anel(meu) { // círculo amarelo no próximo toque sugerido
   const j = S.guia, g = S.g; if (!j || !meu || g.fim) return '';
   const roda = (i, r) => { const [x, y] = D.centro(i); return `<circle cx="${x}" cy="${y}" r="${r}"/>`; };
+  if (pronto()) return '';
   if (j.por) return roda(j.para, 40);
   if (S.b !== j.b) return S.para === null ? roda(g.bichos[g.vez * g.k + j.b], 47) : '';
   if (S.para === null) return roda(j.para, 40);
@@ -371,7 +386,7 @@ setInterval(() => {
   barra.style.visibility = S.modo === 'online' && S.fase === 'jogo' && lim && !S.g?.fim ? 'visible' : 'hidden';
   if (S.modo !== 'online' || S.fase !== 'jogo' || S.g.fim) return;
   const passou = agora() - S.desde, n = S.g.jogadas; barra.firstElementChild.style.transform = `scaleX(${lim ? Math.max(0, Math.min(1, 1 - passou / lim)) : 1})`;
-  if (minhaVez() && lim && passou > lim) { const j = L.pensar(S.g, 'facil'); toast('Acabou o tempo: joguei por você'); enviar(n, j); return chegou(L.jogar(S.g, j)); }
+  if (minhaVez() && lim && passou > lim) { if (pronto()) { toast('Acabou o tempo: valeu a jogada que estava escolhida'); return confirmar(jogada()); } const j = L.pensar(S.g, 'facil'); toast('Acabou o tempo: joguei por você'); limparEscolha(); return confirmar(j); }
   const p = S.players[S.jogs[S.g.vez].id];
   if (souHost() && !minhaVez() && quebrando !== n && (p?.online ? lim && passou > lim + 5000 : passou > 20000)) {
     quebrando = n; const j = L.pensar(S.g, 'facil'), antigos = (S.meta.quebra || '').split(',').filter(Boolean);
@@ -391,4 +406,27 @@ function acabou() {
   if (S.modo === 'online' && eu >= 0) darXP(g.length === 1 && g[0] === eu);
   setTimeout(() => $('fim').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 900);
 }
+// ---------- aparência: tabuleiro e peças (cada celular escolhe a sua) ----------
+D.boneco.svg = avatarSVG;
+const EIXOS = { tab: TABS, pecas: PECAS };
+try { const v = JSON.parse(guardado.ler('mq_visual') || '{}'); for (const k in EIXOS) if (Object.hasOwn(EIXOS[k], v[k])) D.V[k] = v[k]; } catch {}
+function vestir(v = {}) {
+  Object.assign(D.V, v); guardado.por('mq_visual', JSON.stringify(D.V));
+  document.documentElement.dataset.tab = D.V.tab; corDaBarra(); pintarInicio(); pintarRegras();
+  $('visualResumo').innerHTML = D.amostra(D.V, P.look); $('visualNome').textContent = `${TABS[D.V.tab].nome}, ${PECAS[D.V.pecas].nome.toLowerCase()}`;
+  if (S.fase === 'sala' && S.meta) desenharSala();
+  if (S.g && (S.fase === 'jogo' || S.fase === 'fim')) { const vez = $('vezTxt').textContent; $('tab').innerHTML = ''; desenhar(); if (S.fase === 'fim' || S.feita) $('vezTxt').textContent = vez; if (S.fase === 'fim') $('acoes').hidden = true; }
+}
+function pintarMenu() {
+  const bt = (k, on, arte, nome) => `<button data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${arte}${nome}</button>`;
+  $('visualAmostra').innerHTML = D.amostra(D.V, P.look);
+  $('visTab').innerHTML = Object.entries(TABS).map(([k, t]) => bt(k, D.V.tab === k, D.amostra({ tab: k, pecas: D.V.pecas }, P.look), t.nome)).join('');
+  $('visPecas').innerHTML = Object.entries(PECAS).map(([k, t]) => bt(k, D.V.pecas === k, `<span class="par">${D.icone(0, D.CORES[0], P.look, k)}${D.icone(1, D.CORES[1], P.look, k)}</span>`, t.nome)).join('');
+}
+const tocou = (id, eixo) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); vestir({ [eixo]: b.dataset.v }); pintarMenu(); document.querySelector(`#${id} [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true }); }; };
+tocou('visTab', 'tab'); tocou('visPecas', 'pecas');
+$('btnVisual').onclick = $('btnVisual2').onclick = () => { pintarMenu(); $('visual').showModal(); };
+$('btnVisualOk').onclick = () => $('visual').close(); $('visual').onclick = e => { if (e.target === $('visual')) $('visual').close(); };
+vestir();
+
 desenharInicio(); sincronizar();
