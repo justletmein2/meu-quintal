@@ -2,8 +2,7 @@
 // Se os arquivos não existirem, toca a musiquinha sintetizada.
 let ctx, geral, prox = 0, passo = 0;
 const ler = (k, p) => { try { return localStorage.getItem(k) ?? p; } catch { return p; } }, por = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const FAIXAS = ['musica/quintal-1.mp3'], // falta a versão 2: pôr 'musica/quintal-2.mp3' aqui e o revezamento liga sozinho
-  PREVIA = !!globalThis.__PREVIA;
+const FAIXAS = ['musica/quintal-1.mp3', 'musica/quintal-2.mp3'], PREVIA = !!globalThis.__PREVIA;
 let faixa = Math.floor(Math.random() * FAIXAS.length), tocador = null, falhas = PREVIA ? FAIXAS.length : 0;
 let musica = ler('mq_musica', '1') === '1', efeitos = ler('mq_efeitos', '1') === '1';
 export const temMusica = () => musica, temEfeitos = () => efeitos;
