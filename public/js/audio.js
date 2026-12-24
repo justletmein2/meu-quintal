@@ -1,14 +1,32 @@
-// Sons feitos na hora (sem arquivos): efeitos e uma musiquinha própria de quintal.
+// Efeitos feitos na hora e duas músicas (Suno) que se revezam: sorteia a primeira e, quando acaba, toca a outra.
+// Se os arquivos não existirem, toca a musiquinha sintetizada.
 let ctx, geral, prox = 0, passo = 0;
 const ler = (k, p) => { try { return localStorage.getItem(k) ?? p; } catch { return p; } }, por = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const FAIXAS = ['musica/quintal-1.mp3', 'musica/quintal-2.mp3'], PREVIA = !!globalThis.__PREVIA;
+let faixa = Math.floor(Math.random() * 2), tocador = null, falhas = PREVIA ? 2 : 0;
 let musica = ler('mq_musica', '1') === '1', efeitos = ler('mq_efeitos', '1') === '1';
 export const temMusica = () => musica, temEfeitos = () => efeitos;
-export const setMusica = v => { musica = v; por('mq_musica', v ? '1' : '0'); };
+export const setMusica = v => { musica = v; por('mq_musica', v ? '1' : '0'); cuidarFaixa(); };
 export const setEfeitos = v => { efeitos = v; por('mq_efeitos', v ? '1' : '0'); };
 export function acordar() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = .5; geral.connect(ctx.destination); setInterval(tocarMusica, 90); } catch { return; } }
   if (ctx.state === 'suspended') ctx.resume();
+  cuidarFaixa();
 }
+function cuidarFaixa() {
+  if (!ctx || falhas >= 2) return;
+  if (!tocador) {
+    if (!musica) return;
+    tocador = new Audio(); const g = ctx.createGain(); g.gain.value = .35;
+    ctx.createMediaElementSource(tocador).connect(g).connect(ctx.destination);
+    const outra = () => { faixa = 1 - faixa; tocador.src = FAIXAS[faixa]; cuidarFaixa(); };
+    tocador.onended = outra; tocador.onplaying = () => { falhas = 0; };
+    tocador.onerror = () => { if (++falhas < 2) outra(); };
+    tocador.src = FAIXAS[faixa];
+  }
+  if (musica && !document.hidden) tocador.play().catch(() => {}); else tocador.pause();
+}
+document.addEventListener('visibilitychange', cuidarFaixa);
 function nota(f, t, d, v = .2, tipo = 'triangle', f2 = f) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -19,7 +37,7 @@ const hz = m => 440 * 2 ** ((m - 69) / 12);
 const ACORDES = [[48, 64, 67, 72], [53, 65, 69, 72], [50, 65, 69, 74], [55, 62, 67, 71]];
 const MELODIA = [1, 0, 2, 0, 3, 2, 0, 1, 2, 0, 1, 0, 3, 0, 2, 0];
 function tocarMusica() {
-  if (!musica || document.hidden || ctx.state !== 'running') { prox = 0; return; }
+  if (falhas < 2 || !musica || document.hidden || ctx.state !== 'running') { prox = 0; return; }
   if (prox < ctx.currentTime) prox = ctx.currentTime + .05;
   while (prox < ctx.currentTime + .25) {
     const a = ACORDES[(passo >> 4) % 4], s = passo % 16, m = MELODIA[(s + (passo >> 6) * 3) % 16];
