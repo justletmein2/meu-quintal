@@ -87,7 +87,17 @@
   <div class="rolar">
     <h3>Tabuleiro</h3><div id="visTab" class="fita"></div>
     <h3>Peças</h3><div id="visPecas" class="fita"></div>
-    <p>Só muda no seu celular: cada um joga com a aparência que preferir. Base redonda vira a esquina, base quadrada vai reto.</p>
+    <div id="parteLuz"><h3>Luz</h3><div id="visLuz" class="fita tres"></div></div>
+    <h3>Cores</h3><div id="corJog" class="fita jogs"></div>
+    <div class="seletor">
+      <div id="sv" class="sv" role="slider" tabindex="0" aria-label="Saturação e brilho"><i id="svPino"></i></div>
+      <input id="matiz" type="range" min="0" max="359" step="1" aria-label="Matiz">
+      <div class="linha"><input id="hex" maxlength="7" aria-label="Código da cor" autocomplete="off" spellcheck="false"><button id="btnCoresOriginais" class="mini">Cores originais</button></div>
+      <p id="corAviso" role="status"></p>
+    </div>
+    <div id="paletas" class="paletas"></div>
+    <h3>Músicas</h3><div id="visMusica" class="fita duas"></div><p id="musicaDica">As duas músicas do par se revezam.</p>
+    <p>Tudo aqui só muda no seu celular: cada um joga com o que preferir. Contra o robô, você é o Jogador 1. Base redonda vira a esquina, base quadrada vai reto.</p>
   </div>
 </dialog>
 <div id="toast" class="toast" role="status"></div>

@@ -1,13 +1,13 @@
 // Desenhos do Meu Quintal (tudo SVG próprio): monta tabuleiro, cercas e peças na aparência escolhida.
 import { W, H, N, MAPAS } from './logica.js';
-import { TABS, PECAS, barra, foto } from './visuais.js';
-export const CORES = ['#e2452f', '#1f6fd1', '#f0a500', '#e0569b'];
-export const NOMES_COR = ['vermelho', 'azul', 'amarelo', 'rosa'];
+import { ORIGINAIS } from './cores.js';
+import { TABS, PECAS, V, barra, foto, marmore } from './visuais.js';
+export const CORES = [...ORIGINAIS]; // uma por jogador; trocadas no lugar quando alguém escolhe outra
 export const M = 20; // margem
 export const centro = i => [M + (i % W) * 100 + 50, M + Math.floor(i / W) * 100 + 50];
 
 // aparência em uso (ver visuais.js); qualquer desenho aceita outra pra servir de amostra
-export const V = { tab: 'quintal', pecas: 'lisas' };
+export { V };
 function casa(t, i, T) {
   const [x, y] = centro(i), c = i % W, l = Math.floor(i / W);
   return `<rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="${(c + l) % 2 ? T.b : T.a}"/>` + (t === 'a' ? T.o(x, y) : t === 'f' ? T.f(x, y) : t === '3' ? T.t(x, y) : '');
@@ -26,7 +26,7 @@ export function bordaXY(k) { // [x, y, deitada?]
 }
 export function cerca(k, dono, nova, tab = V.tab) {
   const [x, y, deitada] = bordaXY(k);
-  if (TABS[tab].foto) return `<g transform="translate(${x} ${y})"><g class="cerca${nova ? ' nova' : ''}">${foto((deitada ? 'deitada' : 'empe') + dono)}</g></g>`;
+  if (TABS[tab].foto) return `<g transform="translate(${x} ${y})"><g class="cerca${nova ? ' nova' : ''}">${marmore(deitada ? 'deitada' : 'empe', dono) || (deitada ? barra(CORES[dono]) : `<g transform="rotate(90)">${barra(CORES[dono])}</g>`)}</g></g>`;
   return `<g transform="translate(${x} ${y})${deitada ? '' : ' rotate(90)'}"><g class="cerca${nova ? ' nova' : ''}">${barra(CORES[dono])}</g></g>`;
 }
 export const boneco = { svg: null }; // o main.js põe aqui o desenhista do boneco
@@ -34,7 +34,7 @@ export const boneco = { svg: null }; // o main.js põe aqui o desenhista do bone
 export function corpoBicho(tipo, c, look, pecas = V.pecas) {
   let p = PECAS[pecas]; if (p.boneco && !(look && boneco.svg)) p = PECAS.lisas;
   const av = t => boneco.svg(look, t).replace('<svg ', `<svg x="${-t / 2}" y="${-t / 2}" `);
-  return `<g class="corpo">${p.d[tipo](c, av, Math.max(0, c === '#ffd23f' ? 2 : CORES.indexOf(c)))}</g>`;
+  return `<g class="corpo">${p.d[tipo](c, av, Math.max(0, CORES.indexOf(c)))}</g>`;
 }
 export const icone = (tipo, c = CORES[0], look, pecas) => `<svg viewBox="-40 -40 80 82" aria-hidden="true">${corpoBicho(tipo, c, look, pecas)}</svg>`;
 // pedacinho de tabuleiro com peças e cercas, pra mostrar uma combinação

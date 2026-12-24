@@ -1,8 +1,15 @@
-// Efeitos feitos na hora e duas músicas (Suno) que se revezam: sorteia a primeira e, quando acaba, toca a outra.
+// Efeitos feitos na hora e pares de músicas (Suno): sorteia a primeira do par e, quando acaba, toca a outra.
 // Se os arquivos não existirem, toca a musiquinha sintetizada.
 let ctx, geral, prox = 0, passo = 0;
 const ler = (k, p) => { try { return localStorage.getItem(k) ?? p; } catch { return p; } }, por = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const FAIXAS = ['musica/quintal-1.mp3', 'musica/quintal-2.mp3'], PREVIA = !!globalThis.__PREVIA;
+export const PARES = {
+  quintal: { nome: 'Quintal', faixas: ['musica/quintal-1.mp3', 'musica/quintal-2.mp3'] },
+  toccata: { nome: 'Toccata', faixas: ['musica/toccata-1.mp3'] }, // falta o take 2 (Suno 2c4738b8): pôr 'musica/toccata-2.mp3'
+};
+let qual = ler('mq_par', 'quintal'); if (!Object.hasOwn(PARES, qual)) qual = 'quintal';
+export const par = () => qual;
+let FAIXAS = PARES[qual].faixas;
+const PREVIA = !!globalThis.__PREVIA;
 let faixa = Math.floor(Math.random() * FAIXAS.length), tocador = null, falhas = PREVIA ? FAIXAS.length : 0;
 let musica = ler('mq_musica', '1') === '1', efeitos = ler('mq_efeitos', '1') === '1';
 export const temMusica = () => musica, temEfeitos = () => efeitos;
@@ -11,6 +18,11 @@ export const setEfeitos = v => { efeitos = v; por('mq_efeitos', v ? '1' : '0'); 
 export function acordar() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = .5; geral.connect(ctx.destination); setInterval(tocarMusica, 90); } catch { return; } }
   if (ctx.state === 'suspended') ctx.resume();
+  cuidarFaixa();
+}
+export function setPar(k) {
+  if (k === qual) return; qual = k; por('mq_par', k); FAIXAS = PARES[k].faixas; faixa = Math.floor(Math.random() * FAIXAS.length); falhas = PREVIA ? FAIXAS.length : 0;
+  if (tocador) tocador.src = FAIXAS[faixa];
   cuidarFaixa();
 }
 function cuidarFaixa() {

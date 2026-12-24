@@ -81,3 +81,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 [data-tab=realista] .tabuleiro{padding:0;border-radius:12px;overflow:hidden;box-shadow:0 14px 30px #0007,0 3px 6px #0006}
 [data-tab=realista] .casa{fill:#fff3d6;fill-opacity:.42;stroke-width:5}[data-tab=realista] .ponto .casa{fill-opacity:.13;stroke:#fff3d6;stroke-opacity:.4}
 [data-tab=realista] .chao{fill:#fff3d6;fill-opacity:.28}[data-tab=realista] .chao.sel{fill:#ffd97a;fill-opacity:.6}[data-tab=realista] .chao.saiu{fill:none}
+[data-tab=realista][data-luz=por]{--ceu:#e6a878;--ceu2:#f8e2c8}[data-tab=realista][data-luz=neutra]{--ceu:#d2cfcb;--ceu2:#efedea}
+[data-tema=escuro][data-tab=realista][data-luz=por]{--ceu:#24110a;--ceu2:#4a2616}[data-tema=escuro][data-tab=realista][data-luz=neutra]{--ceu:#121212;--ceu2:#292827}
+/* cores, luz e músicas */
+.fita.tres{grid-template-columns:repeat(3,minmax(0,1fr))}.fita.duas{grid-template-columns:repeat(2,minmax(0,1fr))}.fita.duas button{min-height:48px;font-size:16px}
+.jogs i{display:block;height:30px;border-radius:8px;margin-bottom:4px;box-shadow:inset 0 0 0 2px #fff8}
+.seletor{display:grid;gap:10px;padding:8px 14px 0}.sv{position:relative;height:150px;border-radius:14px;background:linear-gradient(#0000,#000),linear-gradient(90deg,#fff,var(--h));touch-action:none;cursor:crosshair}
+.sv i{position:absolute;width:28px;height:28px;margin:-14px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #0006;pointer-events:none}
+#matiz{appearance:none;-webkit-appearance:none;width:100%;height:26px;margin:0;padding:0;border:0;border-radius:13px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#matiz::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px #0006}#matiz::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px #0006}
+#hex{letter-spacing:1px;user-select:text;-webkit-user-select:text}.rolar .seletor p{margin:0}#corAviso{font-weight:700;color:var(--tomate)}#corAviso:empty{display:none}
+.paletas{padding:0 14px}.paletas h4{margin:12px 0 6px;font-size:16px}.conjuntos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.conjuntos button{display:flex;height:44px;padding:0;border:0;border-radius:12px;overflow:hidden}.conjuntos i{flex:1;height:100%}
+.tons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}.tons button{height:40px;border:0;border-radius:10px}

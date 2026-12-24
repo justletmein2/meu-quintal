@@ -22,7 +22,7 @@ export const AULAS = [
   { titulo: 'Estratégia: fique com o lado maior', texto: 'Mesma abertura, mas agora é você quem escolhe o lado. Ache a jogada que deixa você com a área grande e o vizinho com a pequena.',
     monta: () => cena([10, -1, -1, -1], [-1, -1, 8, -1], fila(1, 3)), dica: { b: 0, para: 17, l1: 0 }, ok: (j, g) => pontos(g)[0] === 35,
     certo: '35 a 14! Antes de fechar, conte as casas dos dois lados.', errado: 'Ainda não. Passe pela abertura e feche a porta atrás de você.' },
-  { titulo: 'Estratégia: tranque o vizinho', texto: 'O círculo azul está no canto e só tem uma saída. Tampe essa saída com uma jogada.',
+  { titulo: 'Estratégia: tranque o vizinho', texto: 'O círculo do vizinho está no canto e só tem uma saída. Tampe essa saída com uma jogada.',
     monta: () => cena([40, -1, -1, -1], [48, -1, -1, -1], [borda(47, 1)]), dica: { b: 0, para: 41, l1: 2 }, ok: (j, g) => pontos(g)[1] === 1 && pontos(g)[0] === 48,
     certo: '48 a 1! Peça encostada na borda precisa de menos cercas pra ficar presa. Cuide das suas.', errado: 'Ele ainda consegue sair. A saída fica logo acima dele.' },
   { titulo: 'Estratégia: comece pelo meio', texto: 'Em 2 pessoas, a partida já começa com 2 círculos de cada um. Falta pôr os quadrados, um por vez. Ponha este onde ele alcança mais casas e é mais difícil de prender.',

@@ -1,19 +1,21 @@
-# Renderiza as imagens do estilo Realista. Uso: python cena.py <pasta> <escala 0-1> <amostras> [nomes...]
+# Renderiza as imagens do estilo Realista. Uso: python realista.py <pasta> <escala 0-1> <amostras> <dia|por|neutra> [nomes...]
+# O mármore sai "codificado": vermelho = corpo da pedra, verde = veios, azul = brilho. O jogo pinta com a cor escolhida (tinta.js).
 import bpy, sys, math, os, random
-saida, esc, spp = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); so = sys.argv[4:]
+saida, esc, spp = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); LUZ = sys.argv[4]; so = sys.argv[5:]
 os.makedirs(saida, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene; R = S.render
 R.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = spp; S.cycles.use_denoising = True
 S.cycles.max_bounces = 6; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'
 R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'
-w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True
-w.node_tree.nodes['Background'].inputs[0].default_value = (.85, .9, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .45
-def luz(loc, tam, e, cor):
-    l = bpy.data.lights.new('l', 'AREA'); l.size = tam; l.energy = e; l.color = cor; o = bpy.data.objects.new('l', l); S.collection.objects.link(o); o.location = loc
-    from mathutils import Vector
-    o.rotation_euler = (-Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-luz((-5, 6, 11), 4.5, 1650, (1, .95, .87)); luz((8, -5, 10), 7, 260, (.8, .9, 1))
+from mathutils import Vector
+w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; FUNDO = w.node_tree.nodes['Background']; LAMP = []
+# direção de onde vem, força, abertura (graus), cor; depois céu: cor e força
+SOL = {'dia': ((-5, 6, 9), 3.1, 5, (1, .96, .90), (.72, .84, 1), .75), 'por': ((-10, 4, 5.2), 4.3, 4, (1, .56, .27), (.50, .55, .85), .55), 'neutra': ((-2, 3, 12), 2.7, 45, (1, 1, 1), (1, 1, 1), .38)}[LUZ]
+LSOL = bpy.data.lights.new('sol', 'SUN'); LSOL.energy = SOL[1]; LSOL.angle = math.radians(SOL[2]); lo = bpy.data.objects.new('sol', LSOL); S.collection.objects.link(lo); lo.rotation_euler = (-Vector(SOL[0])).to_track_quat('-Z', 'Y').to_euler()
+def iluminar(cinza): # no mármore a luz é branca; a cor da luz entra na hora de pintar
+    LSOL.color = (1, 1, 1) if cinza else SOL[3]; FUNDO.inputs[0].default_value = (1, 1, 1, 1) if cinza else (*SOL[4], 1); FUNDO.inputs[1].default_value = SOL[5]
+    S.view_settings.view_transform = 'Standard' if cinza else 'AgX'; S.view_settings.look = 'None' if cinza else 'AgX - Medium High Contrast'; S.view_settings.exposure = -1 if cinza else 0
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); co.location = (0, 0, 12); S.camera = co
 
 def mat(nome, monta):
@@ -62,7 +64,9 @@ def latao(t, b): b.inputs['Base Color'].default_value = (.83, .55, .2, 1); b.inp
 CLARA = mat('clara', madeira((.52, .27, .115), (.43, .205, .08), (.30, .13, .048))); MEDIA = mat('media', madeira((.36, .165, .066), (.285, .12, .046), (.18, .07, .027)))
 NOGUEIRA = mat('nog', madeira((.115, .048, .021), (.08, .031, .014), (.04, .015, .007), .32)); LATAO = mat('latao', latao)
 PEDRA = mat('pedra', marmore((.012, .012, .014), (.035, .034, .038), (.42, .4, .38), .02))
-MARM = [mat(f'm{i}', marmore(*c)) for i, c in enumerate([((.36, .012, .010), (.58, .04, .028), (.93, .78, .70)), ((.008, .045, .24), (.02, .13, .47), (.80, .88, .97)), ((.72, .33, .025), (.90, .53, .09), (1, .93, .74)), ((.66, .13, .25), (.84, .33, .44), (1, .92, .92))])]
+def codigo(t, b):
+    marmore((.62, 0, 0), (1, 0, 0), (0, 1, 0), .016)(t, b); b.inputs['Subsurface Weight'].default_value = 0; b.inputs['Coat Weight'].default_value = .5
+MARM = [mat(f'm{i}', codigo) for i in range(2)]
 
 itens = []
 def pronto(o, m, chanfro, seg=6):
@@ -79,7 +83,8 @@ def esfera(x, y, z, r, m, achata=.5):
 def limpar():
     for o in itens: bpy.data.objects.remove(o, do_unlink=True)
     itens.clear()
-def foto(nome, larg, px, transp):
+def foto(nome, larg, px, transp, cinza=False):
+    iluminar(cinza)
     cam.ortho_scale = larg; R.resolution_x = R.resolution_y = max(16, int(px * esc)); R.film_transparent = transp; R.filepath = os.path.join(saida, nome + '.png')
     if transp: # chão invisível que só recebe a sombra
         bpy.ops.mesh.primitive_plane_add(size=9, location=(0, 0, 0)); c = bpy.context.object; c.is_shadow_catcher = True; itens.append(c)
@@ -93,10 +98,10 @@ if quer('tabuleiro'):
     foto('tabuleiro', 7.4, 1480, False)
 for i, m in enumerate(MARM):
     pos = m.node_tree.nodes['pos'].inputs['Location']
-    if quer(f'circulo{i}'): pos.default_value = (3.1 * i + 1, 2, .4); disco(0, 0, .09, .315, .18, m, .045); foto(f'circulo{i}', 1.3, 334, True)
-    if quer(f'quadrado{i}'): pos.default_value = (5, 1.7 * i + 3, 1.4); caixa(0, 0, .09, .58, .58, .18, m, .045); foto(f'quadrado{i}', 1.3, 334, True)
+    if quer(f'circulo{i}'): pos.default_value = (3.1 * i + 1.4, 2.6, .4); disco(0, 0, .09, .315, .18, m, .045); foto(f'circulo{i}', 2, 400, True, True)
+    if quer(f'quadrado{i}'): pos.default_value = (5, 1.7 * i + 3, 1.4); caixa(0, 0, .09, .58, .58, .18, m, .045); foto(f'quadrado{i}', 2, 400, True, True)
     for n, a in (('deitada', 0), ('empe', math.pi / 2)):
-        if quer(f'{n}{i}'): pos.default_value = (7, 5 + i, 2); caixa(0, 0, .1, .95, .135, .2, m, .035, a); foto(f'{n}{i}', 1.6, 400, True)
-if quer('dois'): [esfera(x, 0, 0, .085, LATAO) for x in (-.16, .16)]; foto('dois', 1, 200, True)
-if quer('tres'): [esfera(x, y, 0, .085, LATAO) for x, y in ((-.17, -.12), (.17, -.12), (0, .16))]; foto('tres', 1, 200, True)
+        if quer(f'{n}{i}'): pos.default_value = (7, 5 + i, 2); caixa(0, 0, .1, .95, .135, .2, m, .035, a); foto(f'{n}{i}', 2, 400, True, True)
+if quer('dois'): [esfera(x, 0, 0, .085, LATAO) for x in (-.16, .16)]; foto('dois', 1.3, 260, True)
+if quer('tres'): [esfera(x, y, 0, .085, LATAO) for x, y in ((-.17, -.12), (.17, -.12), (0, .16))]; foto('tres', 1.3, 260, True)
 if quer('pedra'): caixa(0, 0, .05, .97, .97, .16, PEDRA, .05); foto('pedra', 1.3, 312, True)

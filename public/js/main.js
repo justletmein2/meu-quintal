@@ -4,7 +4,9 @@ import { abrirEditorBoneco } from '/forma-palavras/js/boneco-editor.js';
 import * as L from './logica.js';
 import * as D from './desenho.js';
 import { AULAS } from './aulas.js';
-import { TABS, PECAS } from './visuais.js';
+import { TABS, PECAS, LUZES } from './visuais.js';
+import { PALETAS, ORIGINAIS, valida, paraHSV, deHSV, parecidas } from './cores.js';
+import { tingir } from './tinta.js';
 import * as A from './audio.js';
 import * as net from './net.js';
 
@@ -189,7 +191,7 @@ function iniciar() {
     const eu = S.players[net.meuId()];
     if (S.jogs.some(j => j.id === net.meuId()) && eu && eu.round !== m.round) net.atualizarEu(S.code, { ...publico(), round: m.round, jogadas: null, online: true }).catch(() => {});
   } else if (S.modo === 'robo') S.jogs = [{ id: 'eu', name: P.tag || 'Você', look: P.look }, { id: 'robo', name: 'Robô', look: LOOK_ROBO }];
-  else S.jogs = Array.from({ length: S.cfg.qtd }, (_, i) => ({ id: 'j' + i, name: ['Vermelho', 'Azul', 'Amarelo', 'Rosa'][i] }));
+  else S.jogs = Array.from({ length: S.cfg.qtd }, (_, i) => ({ id: 'j' + i, name: `Jogador ${i + 1}` }));
   const g = novo(m);
   Object.assign(S, { fase: 'jogo', g, desde: m.startAt, enviando: -1 }); limparEscolha();
   $('fim').hidden = true; $('acoes').hidden = false; mostrar('telaJogo'); $('tab').innerHTML = ''; S.guia = null; desenhar(); vezDoRobo();
@@ -331,7 +333,7 @@ function anel(meu) { // círculo amarelo no próximo toque sugerido
 }
 function falar(titulo, texto, estado = '', ajuda = '', proxima = '') {
   $('prof').hidden = false; $('prof').className = 'prof ' + estado; $('telaJogo').classList.add('ensina');
-  $('profBicho').innerHTML = D.icone(S.modo === 'aula' && S.aula % 2 ? 1 : 0, '#ffd23f');
+  $('profBicho').innerHTML = D.icone(S.modo === 'aula' && S.aula % 2 ? 1 : 0);
   $('profTitulo').textContent = titulo; $('profTexto').textContent = texto;
   $('btnAjuda').hidden = !ajuda; $('btnAjuda').textContent = ajuda; $('btnProxima').hidden = !proxima; $('btnProxima').textContent = proxima;
 }
@@ -406,27 +408,61 @@ function acabou() {
   if (S.modo === 'online' && eu >= 0) darXP(g.length === 1 && g[0] === eu);
   setTimeout(() => $('fim').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 900);
 }
-// ---------- aparência: tabuleiro e peças (cada celular escolhe a sua) ----------
+// ---------- aparência: tabuleiro, peças, luz e cores (cada celular escolhe a sua) e músicas ----------
 D.boneco.svg = avatarSVG;
-const EIXOS = { tab: TABS, pecas: PECAS };
-try { const v = JSON.parse(guardado.ler('mq_visual') || '{}'); for (const k in EIXOS) if (Object.hasOwn(EIXOS[k], v[k])) D.V[k] = v[k]; } catch {}
-function vestir(v = {}) {
-  Object.assign(D.V, v); guardado.por('mq_visual', JSON.stringify(D.V));
-  document.documentElement.dataset.tab = D.V.tab; corDaBarra(); pintarInicio(); pintarRegras();
+const EIXOS = { tab: TABS, pecas: PECAS, luz: LUZES };
+try {
+  const v = JSON.parse(guardado.ler('mq_visual') || '{}'); for (const k in EIXOS) if (Object.hasOwn(EIXOS[k], v[k])) D.V[k] = v[k];
+  if (Array.isArray(v.cores)) v.cores.slice(0, 4).forEach((c, i) => { if (valida(c)) D.CORES[i] = c; });
+} catch {}
+const temPedra = () => D.V.tab === 'realista' || D.V.pecas === 'marmore';
+function redesenhar() {
+  Object.assign(document.documentElement.dataset, { tab: D.V.tab, luz: D.V.luz }); corDaBarra(); pintarInicio(); pintarRegras();
   $('visualResumo').innerHTML = D.amostra(D.V, P.look); $('visualNome').textContent = `${TABS[D.V.tab].nome}, ${PECAS[D.V.pecas].nome.toLowerCase()}`;
   if (S.fase === 'sala' && S.meta) desenharSala();
   if (S.g && (S.fase === 'jogo' || S.fase === 'fim')) { const vez = $('vezTxt').textContent; $('tab').innerHTML = ''; desenhar(); if (S.fase === 'fim' || S.feita) $('vezTxt').textContent = vez; if (S.fase === 'fim') $('acoes').hidden = true; }
 }
+const prontoMarmore = () => { if (temPedra() || $('visual').open) tingir([...D.CORES], D.V.luz).then(novo => { if (novo) { redesenhar(); if ($('visual').open) pintarMenu(); } }); };
+function vestir(v = {}) { Object.assign(D.V, v); guardado.por('mq_visual', JSON.stringify({ ...D.V, cores: D.CORES })); redesenhar(); prontoMarmore(); }
+let jogCor = 0, hsv = paraHSV(D.CORES[0]);
 function pintarMenu() {
-  const bt = (k, on, arte, nome) => `<button data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${arte}${nome}</button>`;
+  const bt = (k, on, arte, nome) => `<button data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${arte}${nome}</button>`, luz = D.V.luz;
   $('visualAmostra').innerHTML = D.amostra(D.V, P.look);
   $('visTab').innerHTML = Object.entries(TABS).map(([k, t]) => bt(k, D.V.tab === k, D.amostra({ tab: k, pecas: D.V.pecas }, P.look), t.nome)).join('');
   $('visPecas').innerHTML = Object.entries(PECAS).map(([k, t]) => bt(k, D.V.pecas === k, `<span class="par">${D.icone(0, D.CORES[0], P.look, k)}${D.icone(1, D.CORES[1], P.look, k)}</span>`, t.nome)).join('');
+  $('parteLuz').hidden = !temPedra();
+  if (temPedra()) { $('visLuz').innerHTML = Object.entries(LUZES).map(([k, n]) => { D.V.luz = k; return bt(k, luz === k, `<svg viewBox="120 120 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${D.gramado('horta', 'realista')}</svg>`, n); }).join(''); D.V.luz = luz; }
+  $('visMusica').innerHTML = Object.entries(A.PARES).map(([k, m]) => bt(k, A.par() === k, '', m.nome)).join('');
+  pintarCores();
 }
-const tocou = (id, eixo) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); vestir(b.dataset.v === 'realista' ? { tab: 'realista', pecas: 'marmore' } : { [eixo]: b.dataset.v }); pintarMenu(); document.querySelector(`#${id} [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true }); }; };
-tocou('visTab', 'tab'); tocou('visPecas', 'pecas');
-$('btnVisual').onclick = $('btnVisual2').onclick = () => { pintarMenu(); $('visual').showModal(); };
+function pintarCores() {
+  $('corJog').innerHTML = D.CORES.map((c, i) => `<button data-v="${i}" class="${i === jogCor ? 'on' : ''}" aria-pressed="${i === jogCor}"><i style="background:${c}"></i>Jogador ${i + 1}</button>`).join('');
+  $('sv').style.setProperty('--h', deHSV(hsv[0], 1, 1)); $('svPino').style.cssText = `left:${hsv[1] * 100}%;top:${(1 - hsv[2]) * 100}%;background:${D.CORES[jogCor]}`;
+  $('sv').setAttribute('aria-valuetext', `saturação ${Math.round(hsv[1] * 100)}%, brilho ${Math.round(hsv[2] * 100)}%`);
+  $('matiz').value = hsv[0]; if (document.activeElement !== $('hex')) $('hex').value = D.CORES[jogCor];
+  const igual = D.CORES.findIndex((c, i) => i !== jogCor && parecidas(c, D.CORES[jogCor]));
+  $('corAviso').textContent = igual >= 0 ? `Muito parecida com a do Jogador ${igual + 1}: pode confundir na partida.` : '';
+}
+let espera = 0;
+function mudarCor(c) { // enquanto arrasta, mostra na hora; o mármore acompanha logo depois
+  D.CORES[jogCor] = c; pintarCores(); $('visualAmostra').innerHTML = D.amostra(D.V, P.look);
+  clearTimeout(espera); espera = setTimeout(() => { vestir(); pintarMenu(); }, 130);
+}
+const tocou = (id, ao) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); ao(b.dataset.v); pintarMenu(); document.querySelector(`#${id} [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true }); }; };
+tocou('visTab', tab => vestir(tab === 'realista' ? { tab, pecas: 'marmore' } : { tab })); tocou('visPecas', pecas => vestir({ pecas })); tocou('visLuz', luz => vestir({ luz }));
+tocou('visMusica', k => A.setPar(k)); tocou('corJog', i => { jogCor = +i; hsv = paraHSV(D.CORES[jogCor]); });
+const conjunto = cs => { D.CORES.splice(0, 4, ...cs); hsv = paraHSV(D.CORES[jogCor]); vestir(); pintarMenu(); };
+$('paletas').innerHTML = Object.entries(PALETAS).map(([k, p]) => `<h4>${p.nome}</h4><div class="conjuntos">${p.conjuntos.map((c, i) => `<button data-c="${k}-${i}" aria-label="${p.nome}, conjunto ${i + 1} pros 4 jogadores">${c.map(x => `<i style="background:${x}"></i>`).join('')}</button>`).join('')}</div><div class="tons">${p.tons.map(c => `<button data-t="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`).join('');
+$('paletas').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); if (b.dataset.t) { hsv = paraHSV(b.dataset.t); mudarCor(b.dataset.t); } else { const [k, i] = b.dataset.c.split('-'); conjunto(PALETAS[k].conjuntos[i]); } };
+$('btnCoresOriginais').onclick = () => conjunto(ORIGINAIS);
+const noSV = e => { const r = $('sv').getBoundingClientRect(), l = v => Math.max(0, Math.min(1, v)); hsv[1] = l((e.clientX - r.left) / r.width); hsv[2] = 1 - l((e.clientY - r.top) / r.height); mudarCor(deHSV(...hsv)); };
+$('sv').onpointerdown = e => { $('sv').setPointerCapture(e.pointerId); noSV(e); }; $('sv').onpointermove = e => { if ($('sv').hasPointerCapture(e.pointerId)) noSV(e); };
+$('sv').onkeydown = e => { const d = { ArrowLeft: [-.03, 0], ArrowRight: [.03, 0], ArrowUp: [0, .03], ArrowDown: [0, -.03] }[e.key]; if (!d) return; e.preventDefault(); [1, 2].forEach(i => { hsv[i] = Math.max(0, Math.min(1, hsv[i] + d[i - 1])); }); mudarCor(deHSV(...hsv)); };
+$('matiz').oninput = e => { hsv[0] = +e.target.value; mudarCor(deHSV(...hsv)); };
+$('hex').oninput = e => { const c = '#' + e.target.value.replace(/[^0-9a-f]/gi, '').slice(0, 6).toLowerCase(); if (valida(c)) { hsv = paraHSV(c); mudarCor(c); } }; $('hex').onblur = pintarCores;
+$('btnVisual').onclick = $('btnVisual2').onclick = () => { hsv = paraHSV(D.CORES[jogCor]); $('visual').showModal(); pintarMenu(); prontoMarmore(); };
 $('btnVisualOk').onclick = () => $('visual').close(); $('visual').onclick = e => { if (e.target === $('visual')) $('visual').close(); };
+if (PREVIA) $('musicaDica').textContent = 'Na prévia as músicas não tocam; no jogo publicado, sim.';
 vestir();
 
 desenharInicio(); sincronizar();
