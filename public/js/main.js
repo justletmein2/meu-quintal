@@ -273,7 +273,7 @@ function desenhar() {
   const g = S.g, t = $('tab'), meu = minhaVez(), v = posto(), q = L.quintais(v); // com a cerca escolhida, já mostra como os quintais ficariam
   if (!t.firstChild) t.innerHTML = `<g>${D.gramado(g.mapa)}</g><g id="gQ"></g><g id="gS"></g><g id="gC"></g><g id="gB">${g.bichos.map((_, b) => `<g class="bicho" data-b="${b}">${D.corpoBicho(L.tipoDe(g, b), D.CORES[L.donoDe(g, b)], look(L.donoDe(g, b)))}<circle r="48" fill="transparent"/></g>`).join('')}</g><g id="gA"></g><g id="gG"></g>`;
   $('gQ').innerHTML = g.pondo ? '' : q.regs.filter(r => r.donos.size === 1).map(r => r.casas.map(i => { const [x, y] = D.centro(i); return `<rect x="${x - 50}" y="${y - 50}" width="100" height="100" fill="${D.CORES[[...r.donos][0]]}" opacity=".42"/>`; }).join('')).join('');
-  $('gC').innerHTML = `<rect x="${D.M}" y="${D.M}" width="700" height="700" rx="4" fill="none" stroke="${TABS[D.V.tab].moldura}" stroke-width="10"/>` + [...v.cercas].map(([k, p]) => D.cerca(k, p, g.ultima?.bordas.includes(k) && S.b === null)).join('');
+  $('gC').innerHTML = (TABS[D.V.tab].foto ? '' : `<rect x="${D.M}" y="${D.M}" width="700" height="700" rx="4" fill="none" stroke="${TABS[D.V.tab].moldura}" stroke-width="10"/>`) + [...v.cercas].map(([k, p]) => D.cerca(k, p, g.ultima?.bordas.includes(k) && S.b === null)).join('');
   const chao = (i, cls) => { const [x, y] = D.centro(i); return `<rect class="${cls}" x="${x - 46}" y="${y - 46}" width="92" height="92" rx="12"/>`; };
   $('gS').innerHTML = !meu || (g.pondo && S.para === null) ? '' : g.pondo ? chao(S.para, 'chao sel') : S.b === null ? L.meus(g).filter(b => L.destinos(g, b).length || L.podas(g, b).size).map(b => chao(g.bichos[b], 'chao')).join('') : (S.para !== null && S.para !== g.bichos[idx()] ? chao(g.bichos[idx()], 'chao saiu') : '') + chao(v.bichos[idx()], 'chao sel');
   document.querySelectorAll('#gB .bicho').forEach((el, b) => {
@@ -423,7 +423,7 @@ function pintarMenu() {
   $('visTab').innerHTML = Object.entries(TABS).map(([k, t]) => bt(k, D.V.tab === k, D.amostra({ tab: k, pecas: D.V.pecas }, P.look), t.nome)).join('');
   $('visPecas').innerHTML = Object.entries(PECAS).map(([k, t]) => bt(k, D.V.pecas === k, `<span class="par">${D.icone(0, D.CORES[0], P.look, k)}${D.icone(1, D.CORES[1], P.look, k)}</span>`, t.nome)).join('');
 }
-const tocou = (id, eixo) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); vestir({ [eixo]: b.dataset.v }); pintarMenu(); document.querySelector(`#${id} [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true }); }; };
+const tocou = (id, eixo) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; A.som('toque'); vestir(b.dataset.v === 'realista' ? { tab: 'realista', pecas: 'marmore' } : { [eixo]: b.dataset.v }); pintarMenu(); document.querySelector(`#${id} [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true }); }; };
 tocou('visTab', 'tab'); tocou('visPecas', 'pecas');
 $('btnVisual').onclick = $('btnVisual2').onclick = () => { pintarMenu(); $('visual').showModal(); };
 $('btnVisualOk').onclick = () => $('visual').close(); $('visual').onclick = e => { if (e.target === $('visual')) $('visual').close(); };
