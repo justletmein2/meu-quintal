@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7cc8ee">
+<title>Meu Quintal</title>
+<meta name="description" content="Jogo de estratégia: mova o círculo e o quadrado, plante cercas vivas e fique com o maior quintal.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sons">
+  <button id="btnTema" class="redondo" aria-label="Tema escuro">🌙</button>
+  <button id="btnMusica" class="redondo" aria-label="Música">🎵</button>
+  <button id="btnEfeitos" class="redondo" aria-label="Efeitos sonoros">🔔</button>
+</div>
+
+<section id="telaInicio" class="tela ativa">
+  <h1 class="titulo" aria-label="Meu Quintal"><span>Meu</span><span>Quintal</span><i id="tituloCerca" aria-hidden="true"></i></h1>
+  <p class="sub">Ande, plante uma cerca, feche o maior quintal.</p>
+  <div class="cartao perfil">
+    <button id="btnEditar" class="avatar-btn" aria-label="Personalizar meu boneco"></button>
+    <div><b id="tagResumo">—</b><small id="nivelResumo">Nv 1</small></div>
+    <button id="btnEditar2" class="mini">Personalizar</button>
+  </div>
+  <div class="cartao">
+    <p id="notaPrevia" class="aviso" hidden>Prévia: dá pra jogar contra o robô ou em dupla no mesmo celular. As salas online funcionam quando o jogo for publicado.</p>
+    <div id="blocoOnline">
+      <button id="btnSalaFixa" class="botao tomate" hidden></button>
+      <button id="btnCriar" class="botao tomate">Criar sala</button>
+      <div class="linha"><input id="codigo" maxlength="4" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off"><button id="btnEntrar" class="botao azul">Entrar</button></div>
+    </div>
+    <button id="btnAprender" class="botao amarelo">Aprender a jogar</button>
+    <button id="btnRobo" class="botao verde">Jogar contra o robô</button>
+    <button id="btnJunto" class="botao claro">No mesmo celular</button>
+  </div>
+  <p id="erroInicio" class="erro" role="alert"></p>
+  <details class="regras" id="regras"><summary>Como jogar?</summary><div id="regrasTexto"></div></details>
+  <a id="linkHub" class="link" href="../">Outros jogos</a>
+</section>
+
+<section id="telaSala" class="tela">
+  <div class="cartao" id="cartaoCodigo"><small>Código da sala</small><div id="codigoSala" class="codigo-grande">----</div><button id="btnCompartilhar" class="botao azul">Chamar a galera</button></div>
+  <div class="cartao" id="cartaoJogadores"><b>Jogadores <span id="qtdJog"></span></b><ul id="listaJog" class="lista"></ul><small>Jogam até 4. Quem sobrar assiste.</small></div>
+  <div class="cartao"><b>Regras</b><div class="opcoes" id="opRegras"></div><small id="regrasDica"></small></div>
+  <div class="cartao"><b>Mapa</b><div id="mapas" class="mapas"></div></div>
+  <div class="cartao" id="cartaoQtd"><b>Quantos jogam?</b><div class="opcoes" id="opQtd"></div></div>
+  <div class="cartao" id="cartaoNivel"><b>Robô</b><div class="opcoes" id="opNivel"></div></div>
+  <div class="cartao" id="cartaoTempo"><b>Tempo por jogada</b><div class="opcoes" id="opTempo"></div></div>
+  <button id="btnComecar" class="botao tomate enorme">Começar!</button>
+  <p id="esperando" class="sub">Esperando quem criou a sala começar…</p>
+  <button id="btnSairSala" class="link">Sair</button>
+</section>
+
+<section id="telaJogo" class="tela">
+  <div id="placar" class="placar"></div>
+  <div class="vez"><p id="vezTxt" aria-live="polite"></p><div id="tempo" class="tempo"><i></i></div></div>
+  <div id="prof" class="prof" hidden aria-live="polite">
+    <div id="profBicho"></div>
+    <div><b id="profTitulo"></b><p id="profTexto"></p>
+    <div class="prof-botoes"><button id="btnAjuda" class="mini"></button><button id="btnProxima" class="mini forte"></button></div></div>
+  </div>
+  <div class="tabuleiro"><svg id="tab" viewBox="0 0 740 740" role="group" aria-label="Tabuleiro"></svg></div>
+  <div class="acoes" id="acoes">
+    <button id="btnDesfazer" class="botao claro">Voltar</button>
+    <button id="btnPodar" class="botao azul" aria-pressed="false">Podar uma cerca</button>
+  </div>
+  <div id="porBichos" class="por" hidden></div>
+  <div id="fim" class="cartao" hidden>
+    <div id="fimTxt"></div>
+    <button id="btnDeNovo" class="botao tomate">Jogar de novo</button>
+    <button id="btnConfig" class="botao claro">Mudar mapa ou sala</button>
+    <p id="esperandoNovo">Esperando o anfitrião começar outra…</p>
+  </div>
+  <button id="btnSairJogo" class="link">Sair</button>
+</section>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

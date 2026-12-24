@@ -1,0 +1,20 @@
+  "quintal": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-Z]{4}$/)",
+        "meta": {
+          ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && (!data.exists() || data.child('host').val() === auth.uid || root.child('quintal/rooms/' + $code + '/players/' + data.child('host').val() + '/online').val() !== true)",
+          ".validate": "newData.hasChildren(['host', 'status'])",
+          "mapa": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "ordem": { ".validate": "newData.isString() && newData.val().length <= 200" }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 14" },
+            "jogadas": { "$j": { ".validate": "$j.matches(/^r[0-9]{1,6}n[0-9]{1,3}$/) && newData.isString() && newData.val().length <= 40" } }
+          }
+        }
+      }
+    }
+  },
