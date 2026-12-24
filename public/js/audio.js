@@ -2,8 +2,9 @@
 // Se os arquivos não existirem, toca a musiquinha sintetizada.
 let ctx, geral, prox = 0, passo = 0;
 const ler = (k, p) => { try { return localStorage.getItem(k) ?? p; } catch { return p; } }, por = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const FAIXAS = ['musica/quintal-1.mp3', 'musica/quintal-2.mp3'], PREVIA = !!globalThis.__PREVIA;
-let faixa = Math.floor(Math.random() * 2), tocador = null, falhas = PREVIA ? 2 : 0;
+const FAIXAS = ['musica/quintal-1.mp3'], // falta a versão 2: pôr 'musica/quintal-2.mp3' aqui e o revezamento liga sozinho
+  PREVIA = !!globalThis.__PREVIA;
+let faixa = Math.floor(Math.random() * FAIXAS.length), tocador = null, falhas = PREVIA ? FAIXAS.length : 0;
 let musica = ler('mq_musica', '1') === '1', efeitos = ler('mq_efeitos', '1') === '1';
 export const temMusica = () => musica, temEfeitos = () => efeitos;
 export const setMusica = v => { musica = v; por('mq_musica', v ? '1' : '0'); cuidarFaixa(); };
@@ -14,14 +15,14 @@ export function acordar() {
   cuidarFaixa();
 }
 function cuidarFaixa() {
-  if (!ctx || falhas >= 2) return;
+  if (!ctx || falhas >= FAIXAS.length) return;
   if (!tocador) {
     if (!musica) return;
     tocador = new Audio(); const g = ctx.createGain(); g.gain.value = .35;
     ctx.createMediaElementSource(tocador).connect(g).connect(ctx.destination);
-    const outra = () => { faixa = 1 - faixa; tocador.src = FAIXAS[faixa]; cuidarFaixa(); };
+    const outra = () => { faixa = (faixa + 1) % FAIXAS.length; tocador.src = FAIXAS[faixa]; cuidarFaixa(); };
     tocador.onended = outra; tocador.onplaying = () => { falhas = 0; };
-    tocador.onerror = () => { if (++falhas < 2) outra(); };
+    tocador.onerror = () => { if (++falhas < FAIXAS.length) outra(); };
     tocador.src = FAIXAS[faixa];
   }
   if (musica && !document.hidden) tocador.play().catch(() => {}); else tocador.pause();
@@ -37,7 +38,7 @@ const hz = m => 440 * 2 ** ((m - 69) / 12);
 const ACORDES = [[48, 64, 67, 72], [53, 65, 69, 72], [50, 65, 69, 74], [55, 62, 67, 71]];
 const MELODIA = [1, 0, 2, 0, 3, 2, 0, 1, 2, 0, 1, 0, 3, 0, 2, 0];
 function tocarMusica() {
-  if (falhas < 2 || !musica || document.hidden || ctx.state !== 'running') { prox = 0; return; }
+  if (falhas < FAIXAS.length || !musica || document.hidden || ctx.state !== 'running') { prox = 0; return; }
   if (prox < ctx.currentTime) prox = ctx.currentTime + .05;
   while (prox < ctx.currentTime + .25) {
     const a = ACORDES[(passo >> 4) % 4], s = passo % 16, m = MELODIA[(s + (passo >> 6) * 3) % 16];
