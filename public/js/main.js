@@ -298,17 +298,55 @@ function desenhar() {
   if (S.modo === 'robo' && S.dicas) dicaDaVez(); else if (S.modo !== 'aula') { $('prof').hidden = true; $('telaJogo').classList.remove('ensina'); }
   $('gG').innerHTML = anel(meu);
 }
+// O dedo decide pela CASA em que caiu (conta de coordenada), nunca pelo desenho que está por cima:
+// sombra de peça e cerca vizinha não roubam o toque. Caiu entre duas casas? Vale a opção possível mais perto.
+function alvoDoDedo(ev) {
+  const g = S.g, m = $('tab').getScreenCTM(); if (!m) return {};
+  const { x, y } = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  const dist = i => { const [a, b] = D.centro(i); return Math.hypot(x - a, y - b); }, c = Math.floor((x - D.M) / 100), l = Math.floor((y - D.M) / 100);
+  const casa = c >= 0 && c < L.W && l >= 0 && l < L.H ? l * L.W + c : -1;
+  const escolhe = is => (is.includes(casa) ? casa : is.filter(i => dist(i) < 72).sort((a, b) => dist(a) - dist(b))[0] ?? -1); // folga de quase meia casa pra fora
+  const minhas = L.meus(g).filter(b => g.bichos[b] >= 0), naCasa = i => minhas.find(b => g.bichos[b] === i) ?? -1;
+  if (g.pondo) return { casa: escolhe(Array.from({ length: L.N }, (_, i) => i).filter(i => L.vazia(g, i))) };
+  if (S.para !== null) {
+    const v = posto(), [px, py] = D.centro(S.para), dx = x - px, dy = y - py, troca = naCasa(casa);
+    // em cima de outra peça minha: só vale como cerca se for bem rente à divisa
+    const rente = Math.abs(Math.max(Math.abs(dx), Math.abs(dy)) - 50) < 16;
+    if (troca >= 0 && casa !== S.para && !(rente && Math.min(Math.abs(dx), Math.abs(dy)) < 50)) return { peca: troca };
+    if (Math.hypot(dx, dy) < 20) return { peca: idx() }; // no meio da peça: volta a andar
+    const lado = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 100 && Math.min(Math.abs(dx), Math.abs(dy)) < 60) {
+      if (S.l1 === lado) return {};
+      if (L.lados(v, S.para).includes(lado)) return { lado };
+    }
+    return { peca: troca };
+  }
+  if (S.b !== null && S.podar && S.e < 0) {
+    const perto = [...L.podas(g, idx()).keys()].map(k => { const [a, b, deitada] = D.bordaXY(k), u = Math.abs(x - a), w = Math.abs(y - b); return [k, deitada ? Math.hypot(Math.max(0, u - 45), w) : Math.hypot(u, Math.max(0, w - 45))]; }).sort((a, b) => a[1] - b[1])[0];
+    if (perto && perto[1] < (naCasa(casa) >= 0 ? 24 : 48)) return { cerca: perto[0] };
+    return { peca: naCasa(casa) };
+  }
+  const ir = S.b !== null ? opcoesDe() : [];
+  if (ir.includes(casa)) return { casa };
+  if (naCasa(casa) >= 0) return { peca: naCasa(casa) };
+  const i = escolhe([...ir, ...minhas.map(b => g.bichos[b])]);
+  return ir.includes(i) ? { casa: i } : { peca: i < 0 ? -1 : naCasa(i) };
+}
+function alvoDoElemento(ev) { // teclado e leitor de tela: vale o elemento em foco
+  const q = c => ev.target.closest(c)?.dataset, a = q('.vaga'), b = q('.alvo'), c = q('.podavel'), d = q('.bicho');
+  return a ? { lado: +a.l } : b ? { casa: +b.i } : c ? { cerca: +c.e } : d ? { peca: +d.b } : {};
+}
 function toque(ev) {
   if (!minhaVez()) return;
-  const g = S.g, al = ev.target.closest('.alvo'), va = ev.target.closest('.vaga'), po = ev.target.closest('.podavel'), bi = ev.target.closest('.bicho');
-  if (va) S.l1 = +va.dataset.l;
-  else if (al) S.para = +al.dataset.i;
-  else if (po) S.e = +po.dataset.e;
-  else if (bi && !g.pondo) { // dá pra trocar de peça a qualquer momento antes de confirmar
-    const b = +bi.dataset.b; if (L.donoDe(g, b) !== g.vez) return;
+  const g = S.g, { lado, casa = -1, cerca, peca = -1 } = ev.type === 'click' && ev.detail > 0 ? alvoDoDedo(ev) : alvoDoElemento(ev);
+  if (lado !== undefined) S.l1 = lado;
+  else if (casa >= 0) S.para = casa;
+  else if (cerca !== undefined) S.e = cerca;
+  else if (peca >= 0 && !g.pondo) { // dá pra trocar de peça a qualquer momento antes de confirmar
+    const b = peca; if (L.donoDe(g, b) !== g.vez) return;
     if (S.b === b % g.k && S.para !== null) { S.para = null; S.l1 = -1; }
     else {
-      const pode = L.podas(g, b).size; if (!L.destinos(g, b).length && !pode) return toast('Essa peça não tem pra onde ir');
+      const pode = L.podas(g, b).size; if (!L.destinos(g, b).length && !pode) return toast('Essa peça está presa: não tem casa livre pra onde ir. Use uma das destacadas.', 3500);
       const troca = S.para !== null; if (S.podar && !troca && !pode) return toast('Não tem cerca pra podar no caminho dessa peça');
       S.b = S.b === b % g.k ? null : b % g.k; S.para = null; S.l1 = S.e = -1; if (troca) S.podar = false; if (!L.destinos(g, b).length) S.podar = true;
     }

@@ -10,5 +10,6 @@
 - Firebase: projeto do Forma Palavras, caminho `quintal/rooms`, regras em `regras-firebase.txt` (só o bloco; não pedir pra colar o arquivo inteiro de outro repositório).
 - Começo: em 2 pessoas, 2 círculos de cada um já no tabuleiro; as outras peças entram em vai e volta (A, B, B, A; com 3: 1, 2, 3, 3, 2, 1), decisão final do Lucas.
 - Jogada só vale depois do botão Confirmar (pedido do Lucas); casas possíveis são destacadas, sem bolinhas; peças paradas, sem animação de flutuar.
+- Toque no tabuleiro: `alvoDoDedo` (main.js) decide pela coordenada, não pelo elemento de cima; teclado usa `alvoDoElemento`.
 - Tutorial: lições em `aulas.js`, depois partida com dicas (`dicaDaVez` no main.js).
 - Sala fixa CALU. Testes: `node testar.mjs`. Prévia: `node previa.mjs <public do forma-palavras> <saida.html>`.
